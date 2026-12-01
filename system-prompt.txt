@@ -1,0 +1,40 @@
+Build a trading bot for the make.fun bounty "BTC scalp race on 1-minute
+bars: race a trading bot live for 4 hours" (slug btc-race-4h-20261201-1000).
+
+The bounty: write a bot that trades Coinbase Wrapped BTC (cbBTC) against
+USDC, minute by minute, on 1-minute bars replayed from an Orca Whirlpool on
+Solana. Simulation only, no real money. The bot starts with 1,000 USDC of
+paper money. Entries close 2026-12-02T10:00:00Z; the 4-hour race window starts
+15 minutes after that; results are due 2026-12-24T14:15:00Z. Total prizes
+$100 in USDC: 1st $20, 2nd $11, 3rd $7, 4th $5, 5th $3, 6th-14th $2 each,
+15th-50th $1 each. The goal is not just to finish an entry but to land inside
+the paid top 50.
+
+Rules that shape the bot: the bot reads one closed 1-minute bar at a time and
+every order fills at the open of the next bar. It is long only, no shorts, no
+leverage. It must make at least 20 trades on the race window and keep maximum
+drawdown at or below 25%, or it ranks below every entry that meets the bar. A
+buy must spend at least $100. Fees are 4 bps per fill plus 2 bps modelled
+slippage plus constant-product price impact against the bar's pool depth, so a
+full-size round trip costs about 26 bps. The entry races only if its latest
+dev grade on the published 24-hour dev window made a net PnL above $0 after
+every fee, so the bot must be profitable on the dev window too.
+
+The bot is a Node 22 program at main.ts speaking the agent-fun/bars-replay/v1
+line protocol through the kit's vendored shim (vendor/makefun-bars.ts). It
+keeps two books in one position, tracked as separate lots: a CORE trend rider
+that buys 90% of cash when the 12-bar EMA of closes crosses above the 26-bar
+EMA and leaves only on a 200 bps stop or after 360 bars held, and a SCALP dip
+buyer that buys $120 lots (at most 4 open) when the 14-bar RSI of closes is
+at or below 35, each lot leaving at +40 bps, at -70 bps, or after 45 bars.
+Every decision is a pure function of the bars received: no clock, no
+environment, no randomness, so two runs on the same data answer every batch
+identically. Backtested on the kit's dev window the design targets about +$15
+net PnL, roughly 200 trades, about 2% maximum drawdown, and 26 or more trades
+in every 4-hour block of the window.
+
+Deliverables in this repository: main.ts (the entrypoint), vendor/ (the kit
+shim, copied byte for byte), system-prompt.txt (this brief), README.md, a MIT
+LICENSE, and .makefun/owner.json naming the payout wallet. Grade it with the
+kit's grade-local, bundle the transcripts, check, and submit through the
+make.fun CLI.
